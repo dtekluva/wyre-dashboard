@@ -8,6 +8,7 @@ import SidebarOrganization from "./SidebarOrganization"
 import { Button } from "antd"
 import BranchSwitcher from "./BranchSwitcher"
 import { getPermittedBranches } from "../redux/actions/auth/auth.action"
+import AndroidAppBanner from "./AndroidAppBanner"
 
 const CircleSwitchIcon = () => (
   <svg width="20" height="20" viewBox="0 0 26 25" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -68,6 +69,9 @@ function Sidebar({ fetchSideBar: fetchSideBarData }) {
 
       {/* Organization info */}
       <ul className="sidebar-org-container">{organizationComponent}</ul>
+
+      {/* Android app promo */}
+      <AndroidAppBanner />
 
       {/* Branch Switcher Inline Panel */}
       {panelOpen && (
