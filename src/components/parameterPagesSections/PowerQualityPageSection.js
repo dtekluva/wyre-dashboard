@@ -12,9 +12,21 @@ import {
 
 import PowerQualityLineChart from '../lineCharts/PowerQualityLineChart';
 import PowerQualityTable from '../tables/PowerQualityTable';
+import ParametersChartEmptyState from '../parameters/ParametersChartEmptyState';
 
 import ExcelIcon from '../../icons/ExcelIcon';
 import ExportToCsv from '../ExportToCsv';
+
+const hasPlottableSeries = (data) => {
+  if (!data || typeof data !== 'object') return false;
+  return Object.entries(data).some(([key, values]) => {
+    if (key === 'units' || key === 'deviceName') return false;
+    return Array.isArray(values) && values.some((value) => {
+      const numeric = Number(value);
+      return Number.isFinite(numeric) && numeric !== 0;
+    });
+  });
+};
 
 function PowerQualityPageSection({ pqData }) {
   const { powerQualityUnit } = useContext(CompleteDataContext);
@@ -25,9 +37,13 @@ function PowerQualityPageSection({ pqData }) {
 
   const plottedData = pqData?.[formattedPowerQualityName];
   const dateObjects =
-    pqData?.dates && convertDateStringsToObjects(pqData.dates);
+    pqData?.dates?.length > 0 && convertDateStringsToObjects(pqData.dates);
   const plottedDates =
     dateObjects && formatParametersDatetimes(dateObjects);
+  const hasChartData =
+    Array.isArray(pqData?.dates) &&
+    pqData.dates.length > 0 &&
+    hasPlottableSeries(plottedData);
 
   /* ---------- clone data safely for table ---------- */
   const tableData = plottedData
@@ -67,10 +83,8 @@ function PowerQualityPageSection({ pqData }) {
     power_factor: powerFactor?.l1_l2_l3,
   });
 
-  const formattedTableData = formatParameterTableData(
-    tableHeadings,
-    tableValues
-  );
+  const formattedTableData =
+    formatParameterTableData(tableHeadings, tableValues) || [];
 
   const csvHeaders = [
     { label: 'Index', key: 'index' },
@@ -91,11 +105,18 @@ function PowerQualityPageSection({ pqData }) {
       </h2>
 
       <article className="power-quality-line-container">
-        <PowerQualityLineChart
-          data={plottedData}
-          dates={plottedDates}
-          powerQualityUnit={powerQualityUnit}
-        />
+        {hasChartData ? (
+          <PowerQualityLineChart
+            data={plottedData}
+            dates={plottedDates}
+            powerQualityUnit={powerQualityUnit}
+          />
+        ) : (
+          <ParametersChartEmptyState
+            title="No chart data"
+            message={`No ${powerQualityUnit || 'power quality'} readings for this device in the selected date range.`}
+          />
+        )}
       </article>
 
       <article className="power-quality-table-container">
@@ -109,6 +130,7 @@ function PowerQualityPageSection({ pqData }) {
               <button
                 type="button"
                 className="table-header__left-button"
+                disabled={!formattedTableData.length}
               >
                 CSV
               </button>
@@ -120,6 +142,7 @@ function PowerQualityPageSection({ pqData }) {
           <button
             type="button"
             className="table-header__right-button h-hidden-medium-down"
+            disabled={!formattedTableData.length}
           >
             <ExcelIcon />
             <span>Download in Excel</span>

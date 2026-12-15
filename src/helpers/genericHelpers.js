@@ -1,8 +1,44 @@
 import dayjs from 'dayjs';
+import customParseFormat from 'dayjs/plugin/customParseFormat';
+
+dayjs.extend(customParseFormat);
 
 /* --------------------------------------------------------------------
 /* Completely Generic Helpers ------------------------------------------
 --------------------------------------------------------------------*/
+
+// Parameter tables format dates as DD/MM/YYYY. Native `new Date('13/11/2024')`
+// is treated as US MM/DD and becomes Invalid Date for day > 12, so sorts
+// hide the 13th–31st at the top of Raw Logs.
+const parseTableDateTime = (date, time) => {
+  if (!date) return dayjs(NaN);
+  const datePart = String(date).trim();
+  const timePart = time != null && String(time).trim() ? String(time).trim() : '';
+  if (timePart) {
+    const withTime = dayjs(`${datePart} ${timePart}`, [
+      'DD/MM/YYYY hh:mm A',
+      'DD/MM/YYYY h:mm A',
+      'DD/MM/YYYY HH:mm',
+      'DD-MM-YYYY HH:mm',
+      'YYYY-MM-DD HH:mm:ss',
+      'YYYY-MM-DD HH:mm',
+    ], true);
+    if (withTime.isValid()) return withTime;
+  }
+  const dateOnly = dayjs(datePart, ['DD/MM/YYYY', 'DD-MM-YYYY', 'YYYY-MM-DD'], true);
+  return dateOnly.isValid() ? dateOnly : dayjs(datePart);
+};
+
+const compareTableDateTime = (a, b) => {
+  const aMs = parseTableDateTime(a?.date, a?.time).valueOf();
+  const bMs = parseTableDateTime(b?.date, b?.time).valueOf();
+  const aValid = Number.isFinite(aMs);
+  const bValid = Number.isFinite(bMs);
+  if (!aValid && !bValid) return 0;
+  if (!aValid) return 1;
+  if (!bValid) return -1;
+  return aMs - bMs;
+};
 
 function removeDuplicateDatas(value, index, self) {
   return self.indexOf(value) === index;
@@ -847,13 +883,10 @@ const validate2DecNo = (value, label) => {
 
 const sortArrayOfObjectByDate = (array) => {
   if (array && array !== undefined && array.length > 0) {
-    return array.sort((a, b) => {
-      return new Date(b.date) - new Date(a.date);
-    });
+    return array.sort((a, b) => compareTableDateTime(b, a));
   }
   return [];
-
-}
+};
 
 // Method for converting dates to endpoint format
 const convertDateRangeToEndpointFormat = (dateObjects) =>
@@ -896,10 +929,9 @@ const combineSameMonthData = (dateArray) => {
 }
 // data to combine multiple dates data of the same month
 const sortByDateTime = (data) => {
-  return data.sort(function (a, b) {
-    return new Date(`${b.date} ${b.time}`) - new Date(`${a.date} ${a.time}`);
-  });
-}
+  if (!Array.isArray(data)) return data;
+  return [...data].sort((a, b) => compareTableDateTime(b, a));
+};
 // data to combine multiple dates data of the same month
 const convertDecimalTimeToNormal = (d) => {
   // const n = new Date(0,0);
@@ -1011,6 +1043,8 @@ export {
   getGeneratorSizeMessage,
   combineSameMonthData,
   sortByDateTime,
+  parseTableDateTime,
+  compareTableDateTime,
   getNestedMinDemandObjectKVA,
   getNestedMaxDemandObjectKva,
   getNestedAvgDemandObjectKva,

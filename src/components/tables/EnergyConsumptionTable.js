@@ -1,7 +1,7 @@
 import { useState, useRef, useCallback } from 'react';
 import { Table, Input, Button, Space } from 'antd';
 import { SearchOutlined } from '@ant-design/icons';
-import { sortByDateTime } from '../../helpers/genericHelpers';
+import { sortByDateTime, compareTableDateTime } from '../../helpers/genericHelpers';
 import Highlighter from '../Highlighter';
 
 const EnergyConsumptionTable = ({
@@ -128,7 +128,7 @@ const EnergyConsumptionTable = ({
       dataIndex: 'date',
       key: 'date',
       ...getColumnSearchProps('date'),
-      sorter: (a, b) => new Date(a.date) - new Date(b.date),
+      sorter: (a, b) => compareTableDateTime(a, b),
       sortDirections: ['descend', 'ascend'],
     },
     {
@@ -136,7 +136,7 @@ const EnergyConsumptionTable = ({
       dataIndex: 'time',
       key: 'time',
       ...getColumnSearchProps('time'),
-      sorter: (a, b) => a.time.localeCompare(b.time),
+      sorter: (a, b) => compareTableDateTime(a, b),
       sortDirections: ['descend', 'ascend'],
     },
     ...energyConsumptionColumns,

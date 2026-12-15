@@ -1,10 +1,4 @@
-import axios from 'axios';
 import dayjs from 'dayjs';
-import { jwtDecode } from 'jwt-decode';
-// import dashBoardMock from '../mock/dashboard';
-
-// Base URL prefix
-let baseUrlPrefix = `https://backend.wyreng.com/api/v1/dashboard`;
 
 // Handle determination of token
 let token = undefined;
@@ -26,22 +20,21 @@ const convertDateRangeToEndpointFormat = (dateObjects) =>
     .map((eachDateObject) => eachDateObject.format('DD-MM-YYYY HH:mm'))
     .join('/');
 
-    // Handle determination of date range for url
-let endpointDateRange = convertDateRangeToEndpointFormat([
-  dayjs().startOf('month'),
-  dayjs(),
-]);
+const getDefaultEndpointDateRange = () =>
+  convertDateRangeToEndpointFormat([dayjs().startOf('month'), dayjs()]);
+
+// null means "use a fresh start-of-month → now" on every read.
+// Avoids freezing yesterday's "now" for the life of a long-running tab/HMR session.
+let endpointDateRangeOverride = null;
+
+const getEndpointDateRange = () =>
+  endpointDateRangeOverride || getDefaultEndpointDateRange();
 
 const setEndpointDateRange = (newEndpointDateRange) => {
-  // Update endpoint if available
-  endpointDateRange = newEndpointDateRange
+  endpointDateRangeOverride = newEndpointDateRange
     ? convertDateRangeToEndpointFormat(newEndpointDateRange)
-    : (endpointDateRange = convertDateRangeToEndpointFormat([
-        dayjs().startOf('month'),
-        dayjs(),
-      ]));
+    : null;
 };
-
 
 // Handle Manipulation of time interval for url
 let endpointDataTimeInterval = 'hourly';
@@ -50,41 +43,19 @@ const setEndpointDataTimeInterval = (newEndpointDataTimeInterval) => {
   endpointDataTimeInterval = newEndpointDataTimeInterval;
 };
 
-const getAllData = async () => {
-
-  const loggedUserJSON = localStorage.getItem('loggedWyreUser');
-  let userId;
-
-  if (loggedUserJSON) {
-    const userToken = JSON.parse(loggedUserJSON);
-    const user = jwtDecode(userToken.access)
-    userId = user.id;
-  }
-  const baseUrl = `${baseUrlPrefix}/${userId}/${endpointDateRange}/${endpointDataTimeInterval}`;
-  //const test =axios.get('https://backend.wyreng.com/api/v1/dashboard/6/01-12-2021%2000:00/01-04-2021%2000:00/hourly');
-  //console.log(test)
-  // const config = {
-  //   headers: { Authorization:`Bearer ${token}`  },
-  // };
-  const config = null;
-
-  //const resp = await axios.get(test, config);
-  //console.log(resp.data.authenticatedData);
-
-  const response = await axios.get(baseUrl, config);
-  return response.data.authenticatedData;  
-};
-
 // eslint-disable-next-line
 export default {
-  getAllData,
   setToken,
   setUserId,
   setEndpointDateRange,
+  getEndpointDateRange,
   setEndpointDataTimeInterval,
   convertDateRangeToEndpointFormat,
-  endpointDateRange,
+  // Getter so callers of `.endpointDateRange` always see a live value.
+  get endpointDateRange() {
+    return getEndpointDateRange();
+  },
   userId,
   token,
-  endpointDataTimeInterval
+  endpointDataTimeInterval,
 };

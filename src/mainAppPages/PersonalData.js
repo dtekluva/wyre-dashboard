@@ -1,4 +1,5 @@
 import React, { useEffect, useContext, useMemo } from 'react';
+import { useSelector } from 'react-redux';
 import { useLocation } from 'react-router-dom';
 import CompleteDataContext from '../Context';
 import { getUserProductAccess } from '../helpers/authHelper';
@@ -18,7 +19,8 @@ const formatLabel = (value) => {
 };
 
 function PersonalData() {
-  const { userData, organization, setCurrentUrl } = useContext(CompleteDataContext);
+  const { userData, setCurrentUrl } = useContext(CompleteDataContext);
+  const sideBarData = useSelector((state) => state.sideBar.sideBarData);
   const location = useLocation();
   const { hasEms, hasSolar } = getUserProductAccess(userData);
 
@@ -27,7 +29,7 @@ function PersonalData() {
   }, [location.pathname, setCurrentUrl]);
 
   const branchName = useMemo(() => {
-    const branches = organization?.branches;
+    const branches = sideBarData?.branches;
     if (!Array.isArray(branches) || !userData?.branch_id) return null;
 
     const match = branches.find(
@@ -37,10 +39,10 @@ function PersonalData() {
     );
 
     return match?.name || null;
-  }, [organization, userData]);
+  }, [sideBarData, userData]);
 
-  const organisationName = organization?.name;
-  const avatarImage = organization?.image ?? userData?.client_image;
+  const organisationName = sideBarData?.name || userData?.client;
+  const avatarImage = userData?.client_image || sideBarData?.image;
   const avatarSrc = avatarImage
     ? `https://backend.wyreng.com${avatarImage}`
     : '/wyreLogo.png';

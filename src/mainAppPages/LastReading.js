@@ -8,7 +8,7 @@ import Loader from '../components/Loader';
 import { fetchLastReadingData } from '../redux/actions/parameters/parameter.action';
 import { devicesArray } from '../helpers/v2/organizationDataHelpers';
 import { connect, useSelector } from 'react-redux';
-import moment from "moment";
+import moment from 'moment';
 
 const breadCrumbRoutes = [
   { url: '/', name: 'Home', id: 1 },
@@ -16,9 +16,10 @@ const breadCrumbRoutes = [
   { url: '#', name: 'Last Reading', id: 3 },
 ];
 
-function LastReading({ match, fetchLastReadingData }) {
+function LastReading({ match, fetchLastReadingData: fetchLastReading }) {
   const [lastReadingData, setLastReadingData] = useState([]);
   const parametersData = useSelector((state) => state.parametersReducer);
+  const isLoading = parametersData?.getLastReadingLoading;
 
   const {
     checkedBranchId,
@@ -26,7 +27,8 @@ function LastReading({ match, fetchLastReadingData }) {
     setCurrentUrl,
   } = useContext(CompleteDataContext);
 
-  const singleDateToUse = moment().format("DD-MM-YYYY HH:mm");
+  // last_reading path only takes a start datetime.
+  const singleDateToUse = moment().format('DD-MM-YYYY HH:mm');
 
   useEffect(() => {
     if (match && match.url) {
@@ -34,57 +36,73 @@ function LastReading({ match, fetchLastReadingData }) {
     }
   }, [match, setCurrentUrl]);
 
+  // Branch endpoint only — never the big /dashboard/<user_id>/ payload.
   useEffect(() => {
-    fetchLastReadingData(singleDateToUse);
-  }, [fetchLastReadingData, singleDateToUse]);
+    fetchLastReading(singleDateToUse, {
+      branchId: checkedBranchId || undefined,
+    });
+  }, [fetchLastReading, singleDateToUse, checkedBranchId]);
 
   const fetchedLastReading = parametersData?.fetchedLastReading;
   useEffect(() => {
-    if (fetchedLastReading) {
-      const devicesArrayData = devicesArray(fetchedLastReading, checkedBranchId, checkedDevicesId);
-      const openDevicesArrayData = devicesArrayData?.devices ?? [];
-      setLastReadingData(openDevicesArrayData);
+    if (fetchedLastReading && Array.isArray(fetchedLastReading.devices)) {
+      const devicesArrayData = devicesArray(
+        fetchedLastReading,
+        checkedBranchId,
+        checkedDevicesId
+      );
+      setLastReadingData(devicesArrayData?.devices ?? []);
+    } else {
+      setLastReadingData([]);
     }
   }, [fetchedLastReading, checkedBranchId, checkedDevicesId]);
 
-  // const { last_reading } = refinedRenderedData;
+  const last_reading = lastReadingData
+    .filter((eachDevice) => eachDevice?.last_reading)
+    .map((eachDevice) => {
+      const { name, last_reading: reading } = eachDevice;
+      const { data, date } = reading;
+      return { name, data, date };
+    });
 
-  const last_reading = lastReadingData.map(eachDevice => {
-    const {name, last_reading} = eachDevice
-    const {data, date} = last_reading
-    return {name, data, date}
-  })
+  if (isLoading || (!last_reading.length && fetchedLastReading === false)) {
+    return <Loader />;
+  }
 
-  const lastReadingSections =
-    last_reading &&
-    last_reading.map((eachDevice) => (
-      <LastReadingPageSection key={eachDevice.name} lrData={eachDevice} />
-    ));
-  
-   if (!lastReadingData.length > 0) {
-     return <Loader />;
-   }
+  if (!last_reading.length) {
+    return (
+      <>
+        <div className="breadcrumb-and-print-buttons">
+          <BreadCrumb routesArray={breadCrumbRoutes} />
+        </div>
+        <p className="empty-data-message">
+          No last reading data for this branch. Source devices only are returned.
+        </p>
+      </>
+    );
+  }
 
   return (
     <>
-      <div className='breadcrumb-and-print-buttons'>
+      <div className="breadcrumb-and-print-buttons">
         <BreadCrumb routesArray={breadCrumbRoutes} />
       </div>
 
-      {lastReadingSections}
+      {last_reading.map((eachDevice) => (
+        <LastReadingPageSection key={eachDevice.name} lrData={eachDevice} />
+      ))}
     </>
   );
 }
 
 const mapDispatchToProps = {
-  fetchLastReadingData
+  fetchLastReadingData,
 };
 const mapStateToProps = (state) => ({
   parameters: state.parametersReducer,
   sideBar: state.sideBar,
   powerFactor: state.powerFactor,
   dashboard: state.dashboard,
-}
-);
+});
 
 export default connect(mapStateToProps, mapDispatchToProps)(LastReading);

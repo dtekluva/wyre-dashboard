@@ -9,7 +9,6 @@ import Loader from '../components/Loader';
 
 import { fetchPowerQualityData } from '../redux/actions/parameters/parameter.action';
 import { devicesArray } from '../helpers/v2/organizationDataHelpers';
-import { isEmpty } from '../helpers/authHelper';
 
 const breadCrumbRoutes = [
   { url: '/', name: 'Home', id: 1 },
@@ -20,83 +19,98 @@ const breadCrumbRoutes = [
 function PowerQuality({ match }) {
   const dispatch = useDispatch();
   const parametersData = useSelector((state) => state.parametersReducer);
+  const isLoading = parametersData?.getPowerQualityLoading;
 
   const {
     userDateRange,
     checkedBranchId,
     checkedDevicesId,
+    parametersDataTimeInterval,
     setCurrentUrl,
   } = useContext(CompleteDataContext);
 
-  /* -------------------- set current url -------------------- */
   useEffect(() => {
     if (match?.url) {
       setCurrentUrl(match.url);
     }
   }, [match?.url, setCurrentUrl]);
 
-  /* -------------------- fetch power quality data -------------------- */
+  // Branch endpoint only — never the big /dashboard/<user_id>/ payload.
   useEffect(() => {
-    if (userDateRange) {
-      dispatch(fetchPowerQualityData(userDateRange));
-    }
-  }, [dispatch, userDateRange]);
+    dispatch(
+      fetchPowerQualityData(userDateRange, {
+        branchId: checkedBranchId || undefined,
+        frequency: parametersDataTimeInterval || undefined,
+      })
+    );
+  }, [
+    dispatch,
+    userDateRange,
+    checkedBranchId,
+    parametersDataTimeInterval,
+  ]);
 
-  /* -------------------- derive devices data -------------------- */
+  const fetchedPowerQuality = parametersData?.fetchedPowerQuality;
+
   const powerQualityData = useMemo(() => {
-    if (
-      isEmpty(parametersData?.fetchedPowerQuality) ||
-      !parametersData?.fetchedPowerQuality?.authenticatedData
-    ) {
+    if (!fetchedPowerQuality || !Array.isArray(fetchedPowerQuality.devices)) {
       return [];
     }
 
     const devicesArrayData = devicesArray(
-      parametersData.fetchedPowerQuality.authenticatedData,
+      fetchedPowerQuality,
       checkedBranchId,
       checkedDevicesId
     );
 
     return devicesArrayData?.devices || [];
-  }, [
-    parametersData?.fetchedPowerQuality,
-    checkedBranchId,
-    checkedDevicesId,
-  ]);
+  }, [fetchedPowerQuality, checkedBranchId, checkedDevicesId]);
 
-  /* -------------------- normalize data for sections -------------------- */
   const powerQualitySectionsData = useMemo(
     () =>
-      powerQualityData.map((eachDevice) => {
-        const { name, power_quality } = eachDevice;
-        const {
-          active_power,
-          current,
-          dates: { dates },
-          frequency,
-          power_factor,
-          power_factor123,
-          reactive_power,
-          voltage,
-        } = power_quality;
+      powerQualityData
+        .filter((eachDevice) => eachDevice?.power_quality)
+        .map((eachDevice) => {
+          const { name, power_quality } = eachDevice;
+          const {
+            active_power,
+            current,
+            dates: { dates } = {},
+            frequency,
+            power_factor,
+            power_factor123,
+            reactive_power,
+            voltage,
+          } = power_quality;
 
-        return {
-          name,
-          active_power,
-          current,
-          dates,
-          frequency,
-          power_factor,
-          power_factor123,
-          reactive_power,
-          voltage,
-        };
-      }),
+          return {
+            name,
+            active_power,
+            current,
+            dates: dates || [],
+            frequency,
+            power_factor,
+            power_factor123,
+            reactive_power,
+            voltage,
+          };
+        }),
     [powerQualityData]
   );
 
-  if (!powerQualitySectionsData.length) {
+  if (isLoading || (!powerQualitySectionsData.length && fetchedPowerQuality === false)) {
     return <Loader />;
+  }
+
+  if (!powerQualitySectionsData.length) {
+    return (
+      <>
+        <div className="breadcrumb-and-print-buttons">
+          <BreadCrumb routesArray={breadCrumbRoutes} />
+        </div>
+        <p className="empty-data-message">No power quality data for this branch and date range.</p>
+      </>
+    );
   }
 
   return (

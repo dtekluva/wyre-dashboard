@@ -2,7 +2,7 @@ import React, { useContext, useState } from 'react';
 import { Link } from 'react-router-dom';
 import CompleteDataContext from '../Context';
 import { useNavigate } from 'react-router';
-import { useDispatch } from 'react-redux';
+import { useDispatch, useSelector } from 'react-redux';
 
 import HeaderLink from '../smallComponents/HeaderLink';
 import HeaderIcon from '../smallComponents/HeaderIcon';
@@ -31,8 +31,9 @@ function Header() {
     setIsNavOpen,
     isSidebarOpen,
     setIsSidebarOpen,
-    organization
+    userData,
   } = useContext(CompleteDataContext);
+  const sideBarData = useSelector((state) => state.sideBar.sideBarData);
 
   const [isNavLinkDropdownOpen, setIsNavLinkDropdownOpen] = useState(false);
   const [isMobileAvatarMenuOpen, setIsMobileAvatarMenuOpen] = useState(false);
@@ -83,7 +84,7 @@ function Header() {
     // history.go(0);
   };
 
-  const { image: orgImage } = organization
+  const orgImage = userData?.client_image || sideBarData?.image;
 
   return (
     <header className='header h-no-linear-gradient'>

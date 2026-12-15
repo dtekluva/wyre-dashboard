@@ -7,7 +7,7 @@ import CompleteDataContext from '../Context';
 import { DateField, NumberField, SelectField } from '../components/FormFields/GeneralFormFields';
 import { SubmitButton } from '../components/FormFields/CostTrackerFields';
 import { updateFuelPurchaseData } from '../redux/actions/constTracker/costTracker.action';
-import { connect } from 'react-redux';
+import { connect, useSelector } from 'react-redux';
 
 
 const openNotificationWithIcon = (type, formName) => {
@@ -22,9 +22,10 @@ function UpdateDieselPurchase({ match, dieselPurchaseData, updateFuelPurchaseDat
   const [dieslePurchaseForm] = Form.useForm();
   const [purchaseLoading] = useState(false);
 
-  const { setCurrentUrl, organization, userId } = useContext(
+  const { setCurrentUrl, userId } = useContext(
     CompleteDataContext
   );
+  const sideBarData = useSelector((state) => state.sideBar.sideBarData);
 
   const data = {
     quantity: {
@@ -84,10 +85,7 @@ function UpdateDieselPurchase({ match, dieselPurchaseData, updateFuelPurchaseDat
   }, [match, setCurrentUrl]);
 
 
-  let defaultBranch;
-  if (organization.branches) {
-    defaultBranch = organization.branches[0].branch_id
-  }
+  const defaultBranch = sideBarData?.branches?.[0]?.branch_id;
 
   useEffect(() => {
     dieslePurchaseForm.setFieldsValue({
