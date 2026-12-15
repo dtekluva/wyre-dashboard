@@ -17,7 +17,6 @@ import BreadCrumb from "../components/BreadCrumb";
 import Loader from "../components/Loader";
 
 import { connect, useSelector } from "react-redux";
-import { isEmpty } from "../helpers/authHelper";
 import { devicesArray } from "../helpers/v2/organizationDataHelpers";
 import BaselineEnergy from "../components/cards/BaselineEnergy";
 import PeakToAverageRatio from "../components/cards/PeakToAverageRatio";
@@ -44,7 +43,6 @@ function ScoreCard({
   scorecard,
 }) {
   
-  const scoreCardInfo = useSelector((state) => state.scorecard);
   const [baselineEnergyBranchData, setBaselineEnergyBranchData] =
     useState(null);
   const [paprBranchData, setPaprBranchData] = useState(null);
@@ -233,25 +231,14 @@ function ScoreCard({
   }, [match, setCurrentUrl]);
 
   useEffect(() => {
-    if (!pageLoaded && isEmpty(scoreCardInfo.scoreCardData || {})) {
-      fetchBaselineEnergyData(userDateRange);
-      fetchPAPRData(userDateRange);
-      fetchScorecardCarbonEmissionData(userDateRange);
-      fetchGeneratorSizeEfficiencyData(userDateRange);
-      fetchGeneratorFuelEfficiencyData(userDateRange);
-      fetchScorecardOperatingTimeData(userDateRange);
-    }
-
-    if (!isEmpty(scoreCardInfo.scoreCardData) > 0 && pageLoaded) {
-      fetchBaselineEnergyData(userDateRange);
-      fetchPAPRData(userDateRange);
-      fetchScorecardCarbonEmissionData(userDateRange);
-      fetchGeneratorSizeEfficiencyData(userDateRange);
-      fetchGeneratorFuelEfficiencyData(userDateRange);
-      fetchScorecardOperatingTimeData(userDateRange);
-    }
+    fetchBaselineEnergyData(userDateRange);
+    fetchPAPRData(userDateRange);
+    fetchScorecardCarbonEmissionData(userDateRange);
+    fetchGeneratorSizeEfficiencyData(userDateRange);
+    fetchGeneratorFuelEfficiencyData(userDateRange);
+    fetchScorecardOperatingTimeData(userDateRange);
     setPageLoaded(true);
-  }, [userDateRange, fetchBaselineEnergyData, fetchPAPRData, fetchScorecardCarbonEmissionData, fetchGeneratorSizeEfficiencyData, fetchGeneratorFuelEfficiencyData, fetchScorecardOperatingTimeData, pageLoaded, scoreCardInfo.scoreCardData]);
+  }, [userDateRange, fetchBaselineEnergyData, fetchPAPRData, fetchScorecardCarbonEmissionData, fetchGeneratorSizeEfficiencyData, fetchGeneratorFuelEfficiencyData, fetchScorecardOperatingTimeData]);
 
   useEffect(() => {
     if (pageLoaded && scorecard.baselineEnergyData) {

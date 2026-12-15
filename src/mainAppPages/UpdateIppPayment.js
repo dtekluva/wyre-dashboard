@@ -4,7 +4,7 @@ import { notification, Form, Spin } from 'antd';
 import CompleteDataContext from '../Context';
 import moment from 'moment'
 
-import { connect } from 'react-redux';
+import { connect, useSelector } from 'react-redux';
 
 import { DateField, NumberField } from '../components/FormFields/GeneralFormFields';
 import { SubmitButton } from '../components/FormFields/CostTrackerFields';
@@ -29,9 +29,10 @@ const NotAllowedNotification = () => {
 function UpdateIppPayment({ match, ippPurchaseData, updateIppPaymentData:editIppPayment }) {
   const [ippForm] = Form.useForm();
 
-  const { setCurrentUrl, organization, userId } = useContext(
+  const { setCurrentUrl, userId } = useContext(
     CompleteDataContext
   );
+  const sideBarData = useSelector((state) => state.sideBar.sideBarData);
 
   const data = {
     quantity: {
@@ -104,8 +105,8 @@ function UpdateIppPayment({ match, ippPurchaseData, updateIppPaymentData:editIpp
   }, [ippPurchaseData, ippForm])
 
   let defaultBranch;
-  if (organization.branches) {
-    defaultBranch = organization.branches[0].branch_id
+  if (sideBarData?.branches?.length) {
+    defaultBranch = sideBarData.branches[0].branch_id;
   }
 
   const onIppAmountOrValueChange = (event) => {

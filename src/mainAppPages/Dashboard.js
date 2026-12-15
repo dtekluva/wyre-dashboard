@@ -25,8 +25,6 @@ import {
   fetchDashBoardDataCard_3,
   fetchPAPR,
 } from "../redux/actions/dashboard/dashboard.action";
-import { isEmpty } from "../helpers/authHelper";
-
 // Tooltips
 import { Spin, Tooltip } from "antd";
 import InformationIcon from "../icons/InformationIcon";
@@ -110,25 +108,13 @@ function Dashboard({
   }, [userDateRange, fetchBlendedost]);
 
   useEffect(() => {
-
-    if (!dashboard.fetchDashBoardCard_1_Loading && !dashboard.fetchDashBoardCard_2_Loading && !dashboard.fetchDashBoardCard_3_Loading) {
-      if (!pageLoaded && isEmpty(dashBoardInfo.dashBoardData || {})) {
-        fetchDashBoardDataCard_1(userDateRange);
-        fetchDashBoardDataCard_2(userDateRange);
-        fetchDashBoardDataCard_3(userDateRange);
-        fetchPAPR(userDateRange)
-      }
-
-      if (!isEmpty(dashBoardInfo.dashBoardData) > 0 && pageLoaded) {
-        fetchDashBoardDataCard_1(userDateRange);
-        fetchDashBoardDataCard_2(userDateRange);
-        fetchDashBoardDataCard_3(userDateRange);
-        fetchPAPR(userDateRange)
-      }
-      setPageLoaded(true);
-    }
+    fetchDashBoardDataCard_1(userDateRange);
+    fetchDashBoardDataCard_2(userDateRange);
+    fetchDashBoardDataCard_3(userDateRange);
+    fetchPAPR(userDateRange);
+    setPageLoaded(true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [userDateRange, dashBoardInfo.dashBoardData, fetchDashBoardDataCard_1, fetchDashBoardDataCard_2, fetchDashBoardDataCard_3, fetchPAPR, pageLoaded]);
+  }, [userDateRange, fetchDashBoardDataCard_1, fetchDashBoardDataCard_2, fetchDashBoardDataCard_3, fetchPAPR]);
 
   useEffect(() => {
     if (Object.keys(dashboard.demandData).length > 0) {

@@ -85,10 +85,18 @@
   }
 }
 
+.parameters-scroll-chart__plot {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+}
+
 .parameters-scroll-chart__scroll {
   flex: 1;
   min-width: 0;
-  height: 100%;
+  min-height: 0;
   overflow-x: auto;
   overflow-y: hidden;
   -webkit-overflow-scrolling: touch;
@@ -97,6 +105,23 @@
 .parameters-scroll-chart__canvas-wrap {
   height: 100%;
   min-width: 100%;
+}
+
+.parameters-scroll-chart__x-title {
+  flex-shrink: 0;
+  text-align: center;
+  color: #111;
+  font-size: 1.4rem;
+  font-weight: 500;
+  padding: 8px 12px 4px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+
+  @include media('>=medium') {
+    font-size: 1.6rem;
+    padding-top: 10px;
+  }
 }
 
 .power-demand-table-wrapper,

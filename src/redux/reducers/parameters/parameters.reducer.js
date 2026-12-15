@@ -9,6 +9,10 @@ const INITIAL_STATE = {
    fetchedPowerDemand: false,
    getLastReadingLoading: false,
    fetchedLastReading: false,
+   getTimeOfUseLoading: false,
+   fetchedTimeOfUse: false,
+   getDeviceUsageLoading: false,
+   fetchedDeviceUsage: false,
 };
 
 const parametersReducer = (state = INITIAL_STATE, action) => {
@@ -56,6 +60,28 @@ const parametersReducer = (state = INITIAL_STATE, action) => {
          return {
             ...state,
             fetchedLastReading: action.payload,
+         };
+
+      case parametersType.FETCH_TIME_OF_USE_LOADING:
+         return {
+            ...state,
+            getTimeOfUseLoading: action.payload,
+         };
+      case parametersType.FETCH_TIME_OF_USE_SUCCESS:
+         return {
+            ...state,
+            fetchedTimeOfUse: action.payload,
+         };
+
+      case parametersType.FETCH_DEVICE_USAGE_LOADING:
+         return {
+            ...state,
+            getDeviceUsageLoading: action.payload,
+         };
+      case parametersType.FETCH_DEVICE_USAGE_SUCCESS:
+         return {
+            ...state,
+            fetchedDeviceUsage: action.payload,
          };
 
       default: return state;

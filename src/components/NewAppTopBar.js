@@ -40,6 +40,21 @@ function NewAppTopBar() {
   const [openModal, setOpenModal] = useState(false);
   const [form] = Form.useForm();
 
+  // Keep API date range in sync with the picker default (month start → now).
+  // Previously userDateRange stayed [] until Apply, so fetches used a stale
+  // module-load endpointDateRange and tables stopped a day or two early.
+  useEffect(() => {
+    const start = moment(selectedDate[0].format('YYYY-MM-DD HH:mm'), 'YYYY-MM-DD HH:mm');
+    const end = moment(selectedDate[1].format('YYYY-MM-DD HH:mm'), 'YYYY-MM-DD HH:mm');
+    dataHttpServices.setEndpointDateRange([start, end]);
+    setUserDateRange([start, end]);
+    setSelectedDateRange([
+      selectedDate[0].format('DD-MM-YYYY HH:mm'),
+      selectedDate[1].format('DD-MM-YYYY HH:mm'),
+    ]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   useEffect(() => {
     form.setFieldsValue({
       from: selectedDate[0],
@@ -132,9 +147,10 @@ function NewAppTopBar() {
 
 
   // on date search submit (convert dayjs to moment for API/context)
+  // Format via local strings — avoid toISOString() UTC shift cutting the end day.
   const onApplyClick = () => {
-    const start = moment(selectedDate[0].toISOString());
-    const end = moment(selectedDate[1].toISOString());
+    const start = moment(selectedDate[0].format('YYYY-MM-DD HH:mm'), 'YYYY-MM-DD HH:mm');
+    const end = moment(selectedDate[1].format('YYYY-MM-DD HH:mm'), 'YYYY-MM-DD HH:mm');
     dataHttpServices.setEndpointDateRange([start, end]);
     setUserDateRange([start, end]);
     setSelectedDateRange([

@@ -3,17 +3,10 @@ import React, { useEffect, useState } from 'react';
 
 import { useMediaQuery } from 'react-responsive';
 
+import moment from 'moment';
+
 import dataHttpServices from './services/devices';
 
-import {
-  getRefinedOrganizationData,
-  getOrganizationDeviceType,
-  getRefinedOrganizationDataWithChekBox
-} from './helpers/organizationDataHelpers';
-
-import { getRenderedData } from './helpers/renderedDataHelpers';
-import { allDeviceGenerators } from './helpers/genericHelpers';
-import { getUserProductAccess } from './helpers/authHelper';
 import { jwtDecode } from 'jwt-decode';
 
 // create context
@@ -63,8 +56,16 @@ const CompleteDataProvider = (props) => {
   const [powerQualityUnit, setPowerQualityUnit] = useState('Current (Amps)');
   // For main app-wide datetime-picker.
   // New requests fired when datetime range is changed.
-  const [userDateRange, setUserDateRange] = useState([]);
-  const [selectedDateRange, setSelectedDateRange] = useState([]);
+  // Default: start of month → now (fresh each app load), so parameter
+  // pages don't stick to a stale end date from an old session/HMR.
+  const [userDateRange, setUserDateRange] = useState(() => [
+    moment().startOf('month'),
+    moment(),
+  ]);
+  const [selectedDateRange, setSelectedDateRange] = useState(() => [
+    moment().startOf('month').format('DD-MM-YYYY HH:mm'),
+    moment().format('DD-MM-YYYY HH:mm'),
+  ]);
   const [parametersDataTimeInterval, setParametersDataTimeInterval] = useState(
     ''
   );
@@ -113,136 +114,17 @@ const CompleteDataProvider = (props) => {
   
 
   --------------------------------------------------------------------*/
-  // Obtain 'authenticated' data that is fed around the application
+  // App shell no longer bootstraps from the giant /dashboard/<user_id>/ payload.
+  // Screens fetch their own branch endpoints; sidebar uses side_bar_data.
   useEffect(() => {
-    setIsAuthenticatedDataLoading(true);
-    const getData = () => {
-      dataHttpServices
-        .getAllData()
-        .then((returnedData) => {
-          setIsAuthenticatedDataLoading(false);
-          if (returnedData.branches.length === 0) {
-            throw new Error('No branches');
-          }
-          setOrganization(returnedData);
-        })
-        .catch((error) => {
-          const logUserOut = () => {
-            window.localStorage.removeItem('loggedWyreUser');
-            setUserData(undefined);
-          };
-
-          if (error && error.message === 'No branches') {
-            logUserOut();
-          } else if (
-            error &&
-            error.response.data.message === 'UserId might not exist'
-          ) {
-            logUserOut();
-          }
-        });
-    };
-
-    if (userData) {
-      getData();
+    setIsAuthenticatedDataLoading(!userData);
+    if (!userData) {
+      setOrganization({});
+      setRefinedRenderedData({});
+      setDeviceData({});
+      setAllCheckedOrSelectedDevice([]);
     }
-  }, [userData, userDateRange, parametersDataTimeInterval]);
-  /*--------------------------------------------------------------------
-
-
-  
-
-  --------------------------------------------------------------------*/
-  // Feed authenticated data into application.
-  // Solar-only accounts have no EMS branch payload. Running the EMS
-  // reducers against that data throws and unmounts the app.
-  useEffect(() => {
-    if (getUserProductAccess(userData).isSolarOnly) {
-      return;
-    }
-    // Ensure organization object is not empty
-    if (
-      Object.keys(organization).length > 0 &&
-      organization.constructor === Object
-    ) {
-      // make a copy of the data
-      const copyOrganisation = JSON.parse(JSON.stringify(organization));
-      // If nothing is checked, render organization's data
-      // Otherwise, render data from checked items
-      if (
-        Object.keys(checkedItems).length === 0 &&
-        checkedItems.constructor === Object
-      ) {
-
-        const refindedData = getRefinedOrganizationData(copyOrganisation)
-        // set all the device into the needed data(bucket)
-        setAllCheckedOrSelectedDevice(Object.values(refindedData.all_device_data));
-        setRefinedRenderedData(refindedData);
-        setDeviceData(getOrganizationDeviceType(copyOrganisation));
-
-      } else {
-        const holdAllDevices = allDeviceGenerators(checkedItems, organization);
-        setAllCheckedOrSelectedDevice(holdAllDevices);
-        // const renderedDataArray = Object.values(renderedDataObjects);
-
-        const dataWithCheckBoxes = getRefinedOrganizationDataWithChekBox({
-          checkedBranches, checkedDevices, organization: copyOrganisation, setRenderedDataObjects
-        });
-        const renderedDataArray = Object.values(dataWithCheckBoxes?.branchAndDevice);
-        const getDeviceType = renderedDataArray.map(eachDevice => eachDevice.is_generator)
-        setRefinedRenderedData(getRenderedData(renderedDataArray));
-        setSelectedDevices(getDeviceType);
-      }
-    }
-  }, [checkedItems, checkedBranches, checkedDevices, organization, userData]);
-
-  /*--------------------------------------------------------------------
-
-
-
-
-  --------------------------------------------------------------------*/
-  /* -------------------------------------------------------------------
-  /* Organization data on load ------------------------------------------
-  /* there is need to separate the organisation from the rest 
-  --------------------------------------------------------------------*/
-  useEffect(() => {
-    if (getUserProductAccess(userData).isSolarOnly) {
-      return;
-    }
-
-    // Ensure organization object is not empty
-    if (
-      Object.keys(organization).length > 0 &&
-      organization.constructor === Object
-    ) {
-      // make a copy of the organisation data
-      const copyOrganisation = JSON.parse(JSON.stringify(organization))
-      // If nothing is checked, render organization's data
-      // Otherwise, render data from checked items
-      if (
-        Object.keys(checkedItems).length === 0 &&
-        checkedItems.constructor === Object
-      ) {
-        // const copyOrganisation = {...organization};
-        const refindedData = getRefinedOrganizationData(copyOrganisation);
-        setRefinedRenderedData(refindedData);
-        // set all the device into the needed data(bucket)
-        setAllCheckedOrSelectedDevice(Object.values(refindedData.all_device_data));
-      } else {
-        // generate all the data for the devices selected
-        const holdAllDevices = allDeviceGenerators(checkedItems, copyOrganisation);
-        setAllCheckedOrSelectedDevice(holdAllDevices);
-        // get the data to render
-        const dataWithCheckBoxes = getRefinedOrganizationDataWithChekBox({
-          checkedBranches, checkedDevices, organization: copyOrganisation, setRenderedDataObjects
-        })
-        const renderedDataArray = getRenderedData(Object.values(dataWithCheckBoxes?.branchAndDevice));
-
-        setRefinedRenderedData(renderedDataArray);
-      }
-    }
-  }, [organization, checkedBranches, checkedDevices, checkedItems, userData]);
+  }, [userData]);
   /*--------------------------------------------------------------------
 
     
@@ -301,6 +183,7 @@ const CompleteDataProvider = (props) => {
         checkedBranches: checkedBranches,
         checkedBranchId: checkedBranchId,
         selectedDevices: selectedDevices,
+        setSelectedDevices: setSelectedDevices,
         setCheckedBranches: setCheckedBranches,
         setCheckedBranchId: setCheckedBranchId,
         checkedDevices: checkedDevices,
@@ -327,6 +210,7 @@ const CompleteDataProvider = (props) => {
         setUserDateRange: setUserDateRange,
         selectedDateRange: selectedDateRange,
         setSelectedDateRange: setSelectedDateRange,
+        parametersDataTimeInterval: parametersDataTimeInterval,
         setParametersDataTimeInterval: setParametersDataTimeInterval,
 
         // Authentication

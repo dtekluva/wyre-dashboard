@@ -4,7 +4,7 @@ import Highlighter from '../Highlighter';
 import { SearchOutlined } from '@ant-design/icons';
 
 import { numberFormatter } from "../../helpers/numberFormatter"
-import { sortByDateTime } from '../../helpers/genericHelpers';
+import { sortByDateTime, compareTableDateTime } from '../../helpers/genericHelpers';
 
 class PowerDemandTable extends React.Component {
   state = {
@@ -121,7 +121,7 @@ class PowerDemandTable extends React.Component {
         dataIndex: 'date',
         key: 'date',
         ...this.getColumnSearchProps('date'),
-        sorter: (a, b) => new Date(a.date) - new Date(b.date),
+        sorter: (a, b) => compareTableDateTime(a, b),
         sortDirections: ['descend', 'ascend'],
       },
       {
@@ -129,7 +129,7 @@ class PowerDemandTable extends React.Component {
         dataIndex: 'time',
         key: 'time',
         ...this.getColumnSearchProps('time'),
-        sorter: (a, b) => a.time.localeCompare(b.time),
+        sorter: (a, b) => compareTableDateTime(a, b),
         sortDirections: ['descend', 'ascend'],
       },
       {

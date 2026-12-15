@@ -1,4 +1,17 @@
-import {fetchEnergyConsumptionLoading, fetchEnergyConsumptionSuccess, fetchLastReadingLoading, fetchLastReadingSuccess, fetchPowerDemandLoading, fetchPowerDemandSuccess, fetchPowerQualityLoading, fetchPowerQualitySuccess} from "./actionCreators";
+import {
+  fetchEnergyConsumptionLoading,
+  fetchEnergyConsumptionSuccess,
+  fetchLastReadingLoading,
+  fetchLastReadingSuccess,
+  fetchPowerDemandLoading,
+  fetchPowerDemandSuccess,
+  fetchPowerQualityLoading,
+  fetchPowerQualitySuccess,
+  fetchTimeOfUseLoading,
+  fetchTimeOfUseSuccess,
+  fetchDeviceUsageLoading,
+  fetchDeviceUsageSuccess,
+} from "./actionCreators";
 import dataHttpServices from '../../../services/devices';
 import moment from 'moment';
 import { jwtDecode } from 'jwt-decode';
@@ -15,7 +28,7 @@ const getJwtBranchId = () => {
 const formatDateRange = (userDateRange) =>
   userDateRange && userDateRange.length > 0
     ? `${moment(userDateRange[0]).format('DD-MM-YYYY HH:mm')}/${moment(userDateRange[1]).format('DD-MM-YYYY HH:mm')}`
-    : dataHttpServices.endpointDateRange;
+    : dataHttpServices.getEndpointDateRange();
 
 const resolveBranchId = (options = {}) => options.branchId || getJwtBranchId();
 
@@ -120,5 +133,56 @@ export const fetchLastReadingData = (userDate, options = {}) => async (dispatch)
   } catch (error) {
     dispatch(fetchLastReadingSuccess(null));
     dispatch(fetchLastReadingLoading(false));
+  }
+};
+
+export const fetchTimeOfUseData = (userDateRange, options = {}) => async (dispatch) => {
+  dispatch(fetchTimeOfUseLoading());
+
+  const branchId = resolveBranchId(options);
+  const dateToUse = formatDateRange(userDateRange);
+
+  if (!branchId) {
+    dispatch(fetchTimeOfUseSuccess(null));
+    dispatch(fetchTimeOfUseLoading(false));
+    return;
+  }
+
+  // Trailing slash required. No frequency. Returns authenticatedData.time_of_use_table.
+  const requestUrl = `dashboard/time_of_use/${branchId}/${dateToUse}/`;
+  try {
+    const response = await APIService.get(requestUrl);
+    const payload = response?.data?.authenticatedData;
+    dispatch(fetchTimeOfUseSuccess(payload && typeof payload === 'object' ? payload : null));
+    dispatch(fetchTimeOfUseLoading(false));
+  } catch (error) {
+    dispatch(fetchTimeOfUseSuccess(null));
+    dispatch(fetchTimeOfUseLoading(false));
+  }
+};
+
+export const fetchDeviceUsageData = (userDateRange, options = {}) => async (dispatch) => {
+  dispatch(fetchDeviceUsageLoading());
+
+  const branchId = resolveBranchId(options);
+  const frequency = resolveFrequency(options);
+  const dateToUse = formatDateRange(userDateRange);
+
+  if (!branchId) {
+    dispatch(fetchDeviceUsageSuccess(null));
+    dispatch(fetchDeviceUsageLoading(false));
+    return;
+  }
+
+  // No trailing slash. Usage hours live under branches[0].
+  const requestUrl = `dashboard/device_usage/${branchId}/${dateToUse}/${frequency}`;
+  try {
+    const response = await APIService.get(requestUrl);
+    const payload = response?.data?.authenticatedData;
+    dispatch(fetchDeviceUsageSuccess(payload && typeof payload === 'object' ? payload : null));
+    dispatch(fetchDeviceUsageLoading(false));
+  } catch (error) {
+    dispatch(fetchDeviceUsageSuccess(null));
+    dispatch(fetchDeviceUsageLoading(false));
   }
 };

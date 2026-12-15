@@ -1,4 +1,5 @@
 import { useContext, useState } from 'react';
+import { useSelector } from 'react-redux';
 import { Link } from 'react-router-dom';
 import CompleteDataContext from '../Context';
 
@@ -30,16 +31,17 @@ function Header() {
     isSidebarOpen,
     setIsSidebarOpen,
     setUserData,
-    organization,
     userData,
     setEmailModalData,
   } = useContext(CompleteDataContext);
+  const sideBarData = useSelector((state) => state.sideBar.sideBarData);
 
   const [isNavLinkDropdownOpen, setIsNavLinkDropdownOpen] = useState(false);
   const [isMobileAvatarMenuOpen, setIsMobileAvatarMenuOpen] = useState(false);
   const [isDesktopAvatarMenuOpen, setIsDesktopAvatarMenuOpen] = useState(false);
 
-  const { image: avatarImage, name: organisationName } = organization;
+  const organisationName = sideBarData?.name || userData?.client || '';
+  const avatarImage = userData?.client_image || sideBarData?.image;
   const isOperator = userData.role_text === "OPERATOR";
   const { hasEms, hasSolar, isSolarOnly } = getUserProductAccess(userData);
 

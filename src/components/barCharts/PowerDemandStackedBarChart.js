@@ -160,19 +160,9 @@ const PowerDemandStackedBarChart = ({
           minRotation: 45,
           color: '#A3A3A3',
         },
+        // X title lives outside the scroll canvas so it stays viewport-centered.
         title: {
-          display: true,
-          text:
-            pointCount > 60
-              ? `Date and Time (scroll → · ${pointCount} readings with demand)`
-              : 'Date and Time',
-          font: {
-            size: isMediumScreen ? 14 : 18,
-          },
-          color: '#000',
-          padding: {
-            top: isMediumScreen ? 8 : 16,
-          },
+          display: false,
         },
       },
       y: {
@@ -207,6 +197,11 @@ const PowerDemandStackedBarChart = ({
     );
   }
 
+  const xAxisLabel =
+    pointCount > 60
+      ? `Date and Time (scroll → · ${pointCount} readings with demand)`
+      : 'Date and Time';
+
   return (
     <div className="parameters-scroll-chart">
       <div className="parameters-scroll-chart__legend">
@@ -226,13 +221,16 @@ const PowerDemandStackedBarChart = ({
           {`Demand (${powerDemandUnit || 'kW'})`}
         </div>
 
-        <div className="parameters-scroll-chart__scroll">
-          <div
-            className="parameters-scroll-chart__canvas-wrap"
-            style={{ width: chartCanvasWidth, height: '100%' }}
-          >
-            <Bar data={data} options={options} plugins={[VerticalLinePlugin]} redraw />
+        <div className="parameters-scroll-chart__plot">
+          <div className="parameters-scroll-chart__scroll">
+            <div
+              className="parameters-scroll-chart__canvas-wrap"
+              style={{ width: chartCanvasWidth, height: '100%' }}
+            >
+              <Bar data={data} options={options} plugins={[VerticalLinePlugin]} redraw />
+            </div>
           </div>
+          <div className="parameters-scroll-chart__x-title">{xAxisLabel}</div>
         </div>
       </div>
     </div>
