@@ -26,6 +26,10 @@ const getSolarBranchId = () => {
   return user.branch_id;
 };
 
+// Latest-request-wins guards: a newer request for the same card makes older
+// responses stale, so a slow reply can never overwrite a newer selection.
+const requestSeq = { yield: 0, consumption: 0, pv: 0, battery: 0 };
+
 const unwrapSolarPayload = (response) => response.data?.data ?? response.data;
 
 export const fetchWeatherReadingsData = () => async (dispatch) => {
@@ -94,12 +98,15 @@ export const fetchComponentsTableData = (filter) => async (dispatch) => {
     return { ok: false, message: "No branch selected." };
   }
   const requestUrl = `solar/yield/${branchId}/${query}`;
+  const seq = ++requestSeq.yield;
   try {
     const response = await APIService.get(requestUrl);
+    if (seq !== requestSeq.yield) return { ok: true, stale: true };
     dispatch(getComponentsTableSuccess(unwrapSolarPayload(response)));
     dispatch(getComponentsTableLoading(false));
     return { ok: true };
   } catch (error) {
+    if (seq !== requestSeq.yield) return { ok: true, stale: true };
     dispatch(getComponentsTableLoading(false));
     return { ok: false, message: readYieldError(error) };
   }
@@ -151,11 +158,14 @@ export const fetchConsumptionsData = (date, day) => async (dispatch) => {
   }
   const initUrl = `solar/${branchId}/consumption-hourly-plot/?month=${month}&year=${year}`;
   const reqUrl = day ? `${initUrl}&day=${day}` : initUrl;
+  const seq = ++requestSeq.consumption;
   try {
     const response = await APIService.get(reqUrl);
+    if (seq !== requestSeq.consumption) return;
     dispatch(getConsumptionChartSuccess(unwrapSolarPayload(response)));
     dispatch(getConsumptionChartLoading(false));
   } catch (error) {
+    if (seq !== requestSeq.consumption) return;
     dispatch(getConsumptionChartLoading(false));
   }
 };
@@ -170,11 +180,14 @@ export const fetchPvProductionData = (date, day) => async (dispatch) => {
   }
   const initUrl = `solar/${branchId}/pv-production-hourly-plot/?month=${month}&year=${year}`;
   const reqUrl = day ? `${initUrl}&day=${day}` : initUrl;
+  const seq = ++requestSeq.pv;
   try {
     const response = await APIService.get(reqUrl);
+    if (seq !== requestSeq.pv) return;
     dispatch(getPvProductionChartSuccess(unwrapSolarPayload(response)));
     dispatch(getPvProductionChartLoading(false));
   } catch (error) {
+    if (seq !== requestSeq.pv) return;
     dispatch(getPvProductionChartLoading(false));
   }
 };
@@ -189,11 +202,14 @@ export const fetchBatterySystemData = (date, day) => async (dispatch) => {
   }
   const initUrl = `solar/${branchId}/battery-backup-hourly-plot/?month=${month}&year=${year}`;
   const reqUrl = day ? `${initUrl}&day=${day}` : initUrl;
+  const seq = ++requestSeq.battery;
   try {
     const response = await APIService.get(reqUrl);
+    if (seq !== requestSeq.battery) return;
     dispatch(getBatteryChartSuccess(unwrapSolarPayload(response)));
     dispatch(getBatteryChartLoading(false));
   } catch (error) {
+    if (seq !== requestSeq.battery) return;
     dispatch(getBatteryChartLoading(false));
   }
 };
