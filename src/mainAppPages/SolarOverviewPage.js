@@ -539,7 +539,14 @@ const YieldCloseIcon = () => (
   </svg>
 );
 
-const YieldDateFilter = ({ applied, onApply, busy }) => {
+const YieldDateFilter = ({
+  applied,
+  onApply,
+  busy,
+  allLabel = "All time",
+  ariaLabel = "Yield date filter",
+  modes = ["day", "month"],
+}) => {
   const [pickerMode, setPickerMode] = useState("day");
   const [pickerOpen, setPickerOpen] = useState(false);
   const [panelDate, setPanelDate] = useState(() => dayjs());
@@ -587,7 +594,7 @@ const YieldDateFilter = ({ applied, onApply, busy }) => {
   };
 
   return (
-    <div className="yield-date-pill" role="group" aria-label="Yield date filter">
+    <div className="yield-date-pill" role="group" aria-label={ariaLabel}>
       <button
         type="button"
         className={segmentClass("all")}
@@ -595,30 +602,34 @@ const YieldDateFilter = ({ applied, onApply, busy }) => {
         disabled={busy}
         onClick={() => onApply(null)}
       >
-        All time
+        {allLabel}
       </button>
-      <button
-        type="button"
-        className={segmentClass("day")}
-        aria-pressed={appliedMode === "day"}
-        aria-label="Filter by day"
-        title="Filter by day"
-        disabled={busy}
-        onClick={() => openPicker("day")}
-      >
-        D
-      </button>
-      <button
-        type="button"
-        className={segmentClass("month")}
-        aria-pressed={appliedMode === "month"}
-        aria-label="Filter by month"
-        title="Filter by month"
-        disabled={busy}
-        onClick={() => openPicker("month")}
-      >
-        M
-      </button>
+      {modes.length > 1 && modes.includes("day") ? (
+        <button
+          type="button"
+          className={segmentClass("day")}
+          aria-pressed={appliedMode === "day"}
+          aria-label="Filter by day"
+          title="Filter by day"
+          disabled={busy}
+          onClick={() => openPicker("day")}
+        >
+          D
+        </button>
+      ) : null}
+      {modes.length > 1 && modes.includes("month") ? (
+        <button
+          type="button"
+          className={segmentClass("month")}
+          aria-pressed={appliedMode === "month"}
+          aria-label="Filter by month"
+          title="Filter by month"
+          disabled={busy}
+          onClick={() => openPicker("month")}
+        >
+          M
+        </button>
+      ) : null}
       {appliedLabel ? (
         <span className="yield-date-pill__selection">
           <button
@@ -633,7 +644,7 @@ const YieldDateFilter = ({ applied, onApply, busy }) => {
           <button
             type="button"
             className="yield-date-pill__clear"
-            aria-label="Back to all time"
+            aria-label={`Back to ${allLabel.toLowerCase()}`}
             disabled={busy}
             onClick={() => onApply(null)}
           >
@@ -647,7 +658,7 @@ const YieldDateFilter = ({ applied, onApply, busy }) => {
           aria-label="Open calendar"
           title="Open calendar"
           disabled={busy}
-          onClick={() => openPicker(appliedMode === "month" ? "month" : "day")}
+          onClick={() => openPicker(appliedMode === "month" || !modes.includes("day") ? "month" : "day")}
         >
           <YieldCalendarIcon />
         </button>
@@ -1204,6 +1215,11 @@ const SolarOverviewPage = ({
   const [batteryChartContents, setBatteryChartContents] = useState(null);
   const [liveOverlayDismissed, setLiveOverlayDismissed] = useState(false);
   const [yieldFilter, setYieldFilter] = useState(null);
+  // Page-level day filter (experiment). null = default view (today's charts, all-time summary).
+  const [pageFilter, setPageFilter] = useState(null);
+  const [consumptionDate, setConsumptionDate] = useState(null);
+  const [pvDate, setPvDate] = useState(null);
+  const [batteryDate, setBatteryDate] = useState(null);
   const livePollIntervalRef = useRef(null);
   const livePollIntervalSecondsRef = useRef(SOLAR_LIVE_POLL_DEFAULT_SECONDS);
   const lastUserActivityRef = useRef(Date.now());
@@ -1211,6 +1227,7 @@ const SolarOverviewPage = ({
 
   const handleConsumptionDateChange = (date) => {
     if (!date) return;
+    setConsumptionDate(date);
     const jsDate = date.toDate();          // Moment → JS date
     const day = jsDate.getDate();
 
@@ -1219,6 +1236,7 @@ const SolarOverviewPage = ({
 
   const handlePvDateChange = (date) => {
     if (!date) return;
+    setPvDate(date);
     const jsDate = date.toDate();
     const day = jsDate.getDate();
 
@@ -1227,6 +1245,7 @@ const SolarOverviewPage = ({
 
   const handleBatteryDateChange = (date) => {
     if (!date) return;
+    setBatteryDate(date);
     const jsDate = date.toDate();
     const day = jsDate.getDate();
 
@@ -1239,13 +1258,52 @@ const SolarOverviewPage = ({
     setYieldFilter(filter);
     const result = await fetchComponentsTableData(filter);
     if (!result?.ok) {
-      setYieldFilter(previous);
+      // Functional update: only roll back if this is still the selection on screen.
+      setYieldFilter((current) => (sameYieldFilter(current, filter) ? previous : current));
       notification.error({
         message: "Could not load that period",
         description: result?.message || "That date could not be loaded.",
       });
     }
   };
+
+  // Applies one day to every dated card. Each card's own filter still works afterwards
+  // and simply overrides the page date for that card.
+  const handlePageFilter = (filter) => {
+    setPageFilter(filter);
+    const picked = filter
+      ? dayjs(new Date(filter.year, filter.month - 1, filter.day))
+      : null;
+    setConsumptionDate(picked);
+    setPvDate(picked);
+    setBatteryDate(picked);
+
+    const jsDate = picked ? picked.toDate() : new Date();
+    const day = jsDate.getDate();
+    fetchConsumptionsData(jsDate, day);
+    fetchPvProductionData(jsDate, day);
+    fetchBatterySystemData(jsDate, day);
+    handleYieldFilter(filter);
+  };
+
+  const pageFilterBusy = Boolean(
+    solar.componentsTableLoading
+    || solar.consumptionChartLoading
+    || solar.pvProductionChartLoading
+    || solar.batteryChartLoading
+  );
+
+  const pageFilterDate = pageFilter
+    ? dayjs(new Date(pageFilter.year, pageFilter.month - 1, pageFilter.day))
+    : null;
+  const cardMatchesPage = (cardDate) =>
+    pageFilterDate ? Boolean(cardDate && cardDate.isSame(pageFilterDate, "day")) : !cardDate;
+  const pageFilterOverridden = !(
+    cardMatchesPage(consumptionDate)
+    && cardMatchesPage(pvDate)
+    && cardMatchesPage(batteryDate)
+    && sameYieldFilter(yieldFilter, pageFilter)
+  );
 
   useEffect(() => {
     const today = new Date();
@@ -1454,6 +1512,21 @@ const SolarOverviewPage = ({
       </Modal>
       <div className="breadcrumb-and-print-buttons">
         <BreadCrumb routesArray={breadCrumbRoutes} />
+        <div className="solar-page-filter">
+          {pageFilterBusy ? (
+            <span className="solar-page-filter__hint" role="status">Loading…</span>
+          ) : pageFilterOverridden ? (
+            <span className="solar-page-filter__hint">Some cards use their own date</span>
+          ) : null}
+          <span className="solar-page-filter__label">Filter page</span>
+          <YieldDateFilter
+            applied={pageFilter}
+            onApply={handlePageFilter}
+            allLabel="Today"
+            ariaLabel="Page date filter"
+            modes={["day"]}
+          />
+        </div>
       </div>
       {/* Top row: Left gauge card + Right flow card – stacked on mobile, side-by-side on desktop */}
       <Row gutter={16} className="overview-top-row">
@@ -1567,6 +1640,7 @@ const SolarOverviewPage = ({
               <div className="chart-header">
                 <DatePicker
                   placeholder="Select period"
+                  value={consumptionDate}
                   onChange={handleConsumptionDateChange}
                   style={{ borderRadius: 6, height: 40, marginRight: 10 }}
                   disabledDate={(current) =>
@@ -1659,6 +1733,7 @@ const SolarOverviewPage = ({
               <div className="chart-header">
                 <DatePicker
                   placeholder="Select period"
+                  value={pvDate}
                   onChange={handlePvDateChange}
                   style={{ borderRadius: 6, height: 40 }}
                   disabledDate={(current) =>
@@ -1722,6 +1797,7 @@ const SolarOverviewPage = ({
               <div className="chart-header">
                 <DatePicker
                   placeholder="Select period"
+                  value={batteryDate}
                   onChange={handleBatteryDateChange}
                   style={{ borderRadius: 6, height: 40 }}
                   disabledDate={(current) =>

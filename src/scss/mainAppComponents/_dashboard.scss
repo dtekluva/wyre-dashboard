@@ -1446,127 +1446,6 @@
     min-width: 0;
   }
 
-  .yield-date-pill {
-    position: relative;
-    display: inline-flex;
-    align-items: center;
-    gap: 2px;
-    max-width: 100%;
-    padding: 3px;
-    border-radius: 999px;
-    background: $purple;
-    user-select: none;
-
-    button {
-      border: 0;
-      box-shadow: none;
-      background: transparent;
-      color: rgba(255, 255, 255, 0.78);
-      cursor: pointer;
-      font-family: inherit;
-
-      &:hover:not(:disabled):not(.is-on) {
-        color: #fff;
-      }
-
-      &:focus,
-      &:focus-visible {
-        border: 0;
-        outline: 2px solid #fff;
-        outline-offset: 1px;
-        box-shadow: none;
-      }
-
-      &:disabled {
-        cursor: default;
-        opacity: 0.55;
-      }
-    }
-  }
-
-  .yield-date-pill__seg {
-    border-radius: 999px;
-    padding: 7px 11px;
-    font-size: 12px;
-    font-weight: 600;
-    letter-spacing: 0.01em;
-    line-height: 1;
-    transition: background 0.15s ease, color 0.15s ease;
-
-    &.is-on {
-      background: #fff;
-      color: $purple;
-    }
-
-    &.is-pending {
-      color: #fff;
-      box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.5);
-    }
-  }
-
-  .yield-date-pill__calendar,
-  .yield-date-pill__selection {
-    display: inline-flex;
-    align-items: center;
-    margin-left: 2px;
-    padding-left: 4px;
-    border-left: 1px solid rgba(255, 255, 255, 0.16);
-  }
-
-  .yield-date-pill__calendar,
-  .yield-date-pill__value,
-  .yield-date-pill__clear {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 6px;
-    border-radius: 999px;
-  }
-
-  .yield-date-pill__calendar {
-    width: 28px;
-    height: 28px;
-  }
-
-  .yield-date-pill__value {
-    height: 28px;
-    padding: 0 8px 0 10px;
-    background: rgba(255, 255, 255, 0.12);
-    color: #fff;
-    font-size: 12px;
-    font-weight: 600;
-    white-space: nowrap;
-
-    &:hover:not(:disabled) {
-      background: rgba(255, 255, 255, 0.2);
-    }
-  }
-
-  .yield-date-pill__clear {
-    width: 22px;
-    height: 22px;
-    margin-right: 3px;
-    color: rgba(255, 255, 255, 0.8);
-
-    &:hover:not(:disabled) {
-      background: rgba(255, 255, 255, 0.14);
-      color: #fff;
-    }
-  }
-
-  .yield-date-pill__picker {
-    position: absolute !important;
-    right: 0;
-    bottom: 0;
-    width: 0 !important;
-    height: 0 !important;
-    margin: 0;
-    padding: 0;
-    overflow: hidden;
-    opacity: 0;
-    pointer-events: none;
-    border: 0;
-  }
 
   @media (max-width: 768px) {
     .ant-tabs-nav {
@@ -1579,6 +1458,158 @@
     }
   }
 }
+
+.yield-date-pill {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  max-width: 100%;
+  padding: 3px;
+  border-radius: 999px;
+  background: $purple;
+  user-select: none;
+
+  button {
+    border: 0;
+    box-shadow: none;
+    background: transparent;
+    color: rgba(255, 255, 255, 0.78);
+    cursor: pointer;
+    font-family: inherit;
+
+    &:hover:not(:disabled):not(.is-on) {
+      color: #fff;
+    }
+
+    &:focus,
+    &:focus-visible {
+      border: 0;
+      outline: 2px solid #fff;
+      outline-offset: 1px;
+      box-shadow: none;
+    }
+
+    &:disabled {
+      cursor: default;
+      opacity: 0.55;
+    }
+  }
+}
+
+.yield-date-pill__seg {
+  border-radius: 999px;
+  padding: 7px 11px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  line-height: 1;
+  transition: background 0.15s ease, color 0.15s ease;
+
+  &.is-on {
+    background: #fff;
+    color: $purple;
+  }
+
+  &.is-pending {
+    color: #fff;
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.5);
+  }
+}
+
+.yield-date-pill__calendar,
+.yield-date-pill__selection {
+  display: inline-flex;
+  align-items: center;
+  margin-left: 2px;
+  padding-left: 4px;
+  border-left: 1px solid rgba(255, 255, 255, 0.16);
+}
+
+.yield-date-pill__calendar,
+.yield-date-pill__value,
+.yield-date-pill__clear {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border-radius: 999px;
+}
+
+.yield-date-pill__calendar {
+  width: 28px;
+  height: 28px;
+}
+
+.yield-date-pill__value {
+  height: 28px;
+  padding: 0 8px 0 10px;
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+
+  &:hover:not(:disabled) {
+    background: rgba(255, 255, 255, 0.2);
+  }
+}
+
+.yield-date-pill__clear {
+  width: 22px;
+  height: 22px;
+  margin-right: 3px;
+  color: rgba(255, 255, 255, 0.8);
+
+  &:hover:not(:disabled) {
+    background: rgba(255, 255, 255, 0.14);
+    color: #fff;
+  }
+}
+
+.yield-date-pill__picker {
+  position: absolute !important;
+  right: 0;
+  bottom: 0;
+  width: 0 !important;
+  height: 0 !important;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  opacity: 0;
+  pointer-events: none;
+  border: 0;
+}
+
+/* Page-level date filter (experiment): one control that drives every dated card */
+.solar-page-filter {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+  margin-left: auto;
+}
+
+.solar-page-filter__label {
+  font-size: 13px;
+  font-weight: 600;
+  color: #4b5563;
+  white-space: nowrap;
+}
+
+.solar-page-filter__hint {
+  font-size: 12px;
+  color: #6b7280;
+  white-space: nowrap;
+}
+
+@media (max-width: 768px) {
+  .solar-page-filter {
+    flex-wrap: wrap;
+    margin-left: 0;
+  }
+}
+
 
 .yield-date-pill-popup {
   .ant-picker-cell-selected .ant-picker-cell-inner,
