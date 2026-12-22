@@ -392,6 +392,7 @@ function AlertsAndAlarms({ alertsAndAlarms, getAlertAndAlarm, setAlertAndAlarm, 
         ...raw,
         solar_capacity_utilization_alerts: raw.solar_capacity_utilization_alerts ?? false,
         solar_capacity_utilization_threshold_pct: thresholdPct,
+        diesel_entry_reminder_alerts: raw.diesel_entry_reminder_alerts ?? false,
       };
       const genData = alertsAndAlarms.alertsData.generator_data || [];
       const socConfig = alertsAndAlarms.alertsData.battery_soc_config ?? null;
@@ -623,6 +624,7 @@ function AlertsAndAlarms({ alertsAndAlarms, getAlertAndAlarm, setAlertAndAlarm, 
   );
   if (!isSolarOnlyCustomer) {
     summary.push(
+      { rowId: 'alert-diesel-entry', label: 'Diesel entry', on: Boolean(formData.diesel_entry_reminder_alerts) },
       { rowId: 'alert-power-factor', label: 'Power factor', on: Boolean(formData.power_factor_alerts) },
       { rowId: 'alert-load-balance', label: 'Load balance', on: Boolean(formData.load_balance_alerts) },
       { rowId: 'alert-frequency', label: 'Frequency', on: Boolean(formData.frequency_alerts) },
@@ -1036,6 +1038,32 @@ function AlertsAndAlarms({ alertsAndAlarms, getAlertAndAlarm, setAlertAndAlarm, 
                         No toggle on this page — soiling is surfaced on the weekly report when applicable.
                       </div>
                     </SettingRow>
+                  </SettingsSection>
+                ) : null}
+
+                {!isSolarOnlyCustomer ? (
+                  <SettingsSection
+                    title="Diesel"
+                    description="Reminders to log diesel usage."
+                  >
+                    <SettingRow
+                      rowId="alert-diesel-entry"
+                      switchId="diesel-entry-reminder-checkbox"
+                      title="Diesel entry reminder"
+                      detail="Alert when a diesel entry is due."
+                      active={Boolean(formData.diesel_entry_reminder_alerts)}
+                      control={
+                        <AlertSwitch
+                          id="diesel-entry-reminder-checkbox"
+                          name="dieselEntryReminderChecked"
+                          control={control}
+                          checked={formData.diesel_entry_reminder_alerts}
+                          disabled={isFormBusy}
+                          label="Diesel entry reminder"
+                          onChecked={bindToggle('diesel_entry_reminder_alerts')}
+                        />
+                      }
+                    />
                   </SettingsSection>
                 ) : null}
 
